@@ -69,7 +69,7 @@ class MainActivity : Activity() {
         address = EditText(this).apply {
             hint = "Search or paste a media URL"
             textSize = 14f
-            singleLine = true
+            setSingleLine(true)
             imeOptions = EditorInfo.IME_ACTION_GO
             setTextColor(Color.WHITE)
             setHintTextColor(Color.LTGRAY)
