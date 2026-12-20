@@ -252,7 +252,7 @@ class MainActivity : Activity() {
             }
             val uri = Uri.parse(url)
             require(uri.scheme == "https" || uri.scheme == "http") { "Only HTTP/HTTPS links are supported" }
-            var filename = URLUtil.guessFileName(url, disposition, mime).replace(Regex("[\\\\/:*?\\"<>|]"), "_")
+            var filename = URLUtil.guessFileName(url, disposition, mime).replace(Regex("""[\\/:*?"<>|]"""), "_")
             if (filename.isBlank() || filename == "downloadfile") filename = "zeeroz_download"
             val resolvedMime = mime.takeIf { it.isNotBlank() && it != "application/octet-stream" }
                 ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(filename.substringAfterLast('.', "").lowercase())
