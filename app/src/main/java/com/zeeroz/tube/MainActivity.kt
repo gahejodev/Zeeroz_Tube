@@ -29,9 +29,9 @@ class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var pageTitle: TextView
     private var currentTab = "Home"
-    private val ink = Color.rgb(8, 19, 31)
-    private val panel = Color.rgb(20, 38, 56)
-    private val mint = Color.rgb(22, 214, 176)
+    private val ink = Color.rgb(17, 17, 17)
+    private val panel = Color.rgb(43, 43, 43)
+    private val mint = Color.rgb(255, 212, 0)
     private val downloads by lazy { getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -267,10 +267,10 @@ class MainActivity : Activity() {
         pageTitle.text = "Media player"
         browser.loadDataWithBaseURL("https://zeeroz.com", """
             <html><meta name="viewport" content="width=device-width, initial-scale=1">
-            <body style="background:#08131f;color:white;font-family:Arial;padding:18px">
-            <h2 style="color:#16d6b0">Zeeroz Player</h2>
+            <body style="background:#111111;color:white;font-family:Arial;padding:18px">
+            <h2 style="color:#ffd400">Zeeroz Player</h2>
             $player
-            <p style="color:#9fb0bf;font-size:12px">Playback depends on the media format and source server.</p>
+            <p style="color:#c4c4c4;font-size:12px">Playback depends on the media format and source server.</p>
             </body></html>
         """.trimIndent(), "text/html", "UTF-8", null)
     }
@@ -302,7 +302,7 @@ class MainActivity : Activity() {
         currentTab = "Browser"
         pageTitle.text = "Built-in browser"
         if (browser.url.isNullOrBlank() || browser.url == "about:blank") {
-            browser.loadDataWithBaseURL("https://www.google.com", "<meta name='viewport' content='width=device-width, initial-scale=1'><body style='background:#08131f;color:white;font-family:Arial;padding:24px'><h2>Browse the web</h2><p>Search above or paste a website address.</p></body>", "text/html", "UTF-8", null)
+            browser.loadDataWithBaseURL("https://www.google.com", "<meta name='viewport' content='width=device-width, initial-scale=1'><body style='background:#111111;color:white;font-family:Arial;padding:24px'><h2>Browse the web</h2><p>Search above or paste a website address.</p></body>", "text/html", "UTF-8", null)
         }
     }
 
@@ -339,15 +339,15 @@ class MainActivity : Activity() {
                 } else {
                     "<button onclick='Zeeroz.remove($id)'>REMOVE</button>"
                 }
-                rows.append("<div style='background:#142638;border:1px solid #28465a;border-radius:12px;padding:13px;margin:12px 0'><b>${escapeHtml(title)}</b><p style='color:#b6c5d1'>$state · $size</p>$action</div>")
+                rows.append("<div style='background:#2b2b2b;border:1px solid #555555;border-radius:12px;padding:13px;margin:12px 0'><b>${escapeHtml(title)}</b><p style='color:#d1d1d1'>$state · $size</p>$action</div>")
             }
         }
         if (rows.isEmpty()) rows.append("<p>No downloads yet. Browse to a page offering a direct downloadable file.</p>")
         val html = """
             <html><meta name="viewport" content="width=device-width, initial-scale=1">
-            <body style="background:#08131f;color:#f4f7fb;font-family:Arial;padding:20px">
-            <h2 style="color:#16d6b0">Downloads</h2>$rows
-            <p style="color:#91a4b4;font-size:12px">Files are saved in your device's Downloads folder. Use the Android Files app to open them.</p>
+            <body style="background:#111111;color:#f4f7fb;font-family:Arial;padding:20px">
+            <h2 style="color:#ffd400">Downloads</h2>$rows
+            <p style="color:#bdbdbd;font-size:12px">Files are saved in your device's Downloads folder. Use the Android Files app to open them.</p>
             </body></html>
         """.trimIndent()
         browser.loadDataWithBaseURL("https://zeeroz.com", html, "text/html", "UTF-8", null)
@@ -357,23 +357,23 @@ class MainActivity : Activity() {
 
     private fun homeHtml() = """
         <html><meta name="viewport" content="width=device-width, initial-scale=1">
-        <body style="margin:0;background:#08131f;color:#f4f7fb;font-family:Arial;padding:22px">
-        <div style="color:#16d6b0;font-size:12px;letter-spacing:3px;font-weight:bold">WELCOME TO</div>
+        <body style="margin:0;background:#111111;color:#f4f7fb;font-family:Arial;padding:22px">
+        <div style="color:#ffd400;font-size:12px;letter-spacing:3px;font-weight:bold">WELCOME TO</div>
         <h1 style="font-size:32px;margin:8px 0">Zeeroz Tube</h1>
-        <p style="color:#aebdca;line-height:1.5">Browse the web and save media files that websites make available for download.</p>
-        <div style="background:#142638;border:1px solid #28465a;border-radius:16px;padding:16px;margin-top:20px">
-        <b style="color:#16d6b0">Download a direct media link</b>
-        <input id="url" placeholder="Paste MP4, MP3 or file URL" style="box-sizing:border-box;width:100%;padding:13px;margin-top:12px;border:0;border-radius:9px;background:#263e52;color:white">
-        <button onclick="let u=document.getElementById('url').value.trim();if(u)Zeeroz.download(u)" style="margin-top:10px;width:100%;padding:13px;border:0;border-radius:9px;background:#16d6b0;color:#08131f;font-weight:bold">DOWNLOAD FILE</button>
-        <button onclick="let u=document.getElementById('url').value.trim();if(u)Zeeroz.play(u)" style="margin-top:8px;width:100%;padding:13px;border:1px solid #16d6b0;border-radius:9px;background:#142638;color:#16d6b0;font-weight:bold">PLAY / PREVIEW MEDIA</button>
+        <p style="color:#c8c8c8;line-height:1.5">Browse the web and save media files that websites make available for download.</p>
+        <div style="background:#2b2b2b;border:1px solid #555555;border-radius:16px;padding:16px;margin-top:20px">
+        <b style="color:#ffd400">Download a direct media link</b>
+        <input id="url" placeholder="Paste MP4, MP3 or file URL" style="box-sizing:border-box;width:100%;padding:13px;margin-top:12px;border:0;border-radius:9px;background:#3a3a3a;color:white">
+        <button onclick="let u=document.getElementById('url').value.trim();if(u)Zeeroz.download(u)" style="margin-top:10px;width:100%;padding:13px;border:0;border-radius:9px;background:#ffd400;color:#111111;font-weight:bold">DOWNLOAD FILE</button>
+        <button onclick="let u=document.getElementById('url').value.trim();if(u)Zeeroz.play(u)" style="margin-top:8px;width:100%;padding:13px;border:1px solid #ffd400;border-radius:9px;background:#2b2b2b;color:#ffd400;font-weight:bold">PLAY / PREVIEW MEDIA</button>
         </div>
-        <div style="margin-top:20px;background:#142638;border-radius:16px;padding:16px">
-        <b style="color:#16d6b0">Explore public media</b>
+        <div style="margin-top:20px;background:#2b2b2b;border-radius:16px;padding:16px">
+        <b style="color:#ffd400">Explore public media</b>
         <p><a style="color:white" href="https://commons.wikimedia.org">Wikimedia Commons</a></p>
         <p><a style="color:white" href="https://archive.org">Internet Archive</a></p>
         <p><a style="color:white" href="https://www.google.com">Google Search</a></p>
         </div>
-        <p style="font-size:12px;color:#8193a3;margin-top:22px;line-height:1.5">Downloads depend on the source website and its permissions. Protected streams, DRM, paywalls and platform restrictions are not bypassed.</p>
+        <p style="font-size:12px;color:#a8a8a8;margin-top:22px;line-height:1.5">Downloads depend on the source website and its permissions. Protected streams, DRM, paywalls and platform restrictions are not bypassed.</p>
         </body></html>
     """.trimIndent()
 
