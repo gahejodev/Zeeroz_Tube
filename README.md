@@ -1,21 +1,22 @@
 # Zeeroz Tube
 
-Android application source for package `com.zeeroz.tube`.
+Branded Android browser and direct-media download manager. Package: `com.zeeroz.tube`.
 
-## Current first build
-- Native Android Kotlin app with branded browser/search interface.
-- Direct HTTP(S) file downloads through Android DownloadManager.
-- System download notification and Downloads-folder destination.
-- Back/forward/refresh controls.
-- GitHub Actions builds a debug APK on every push to `main`.
+## Included
+- Native Android app shell with Zeeroz dark/mint identity.
+- Built-in browser and search field.
+- Direct URL download input for downloadable HTTP(S) files.
+- WebView download handling for files explicitly offered by a website.
+- Android DownloadManager queue, system notifications, and download history/status.
+- Downloads are saved to the public Downloads folder.
+- GitHub Actions debug APK build.
 
 ## Build
-Requires JDK 17, Android SDK platform 35, and Gradle 8.9+.
-Run: `gradle assembleDebug`
+JDK 17, Android SDK 35, Android Gradle Plugin 8.7.3, Gradle 8.9.
+Run `gradle assembleDebug`.
+APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
-APK output: `app/build/outputs/apk/debug/app-debug.apk`
+## Important scope
+This version downloads direct files that the source site makes available. It does not scrape or extract hidden streams, bypass DRM, paywalls, authentication, or platform restrictions. MP3 conversion, adaptive-stream quality selection, in-app playback, pause/resume controls, and full device testing are not implemented in this release.
 
-## Scope and limitations
-This initial build supports direct files offered by websites. It does not extract streams, convert media to MP3, bypass DRM, paywalls, or platform restrictions. Those capabilities are not implemented in this starter release. A signed release AAB requires a private signing key; never commit signing credentials to this repository.
-
-Package: `com.zeeroz.tube`
+A signed release APK/AAB requires a private signing key. Never commit signing credentials to this repository.
