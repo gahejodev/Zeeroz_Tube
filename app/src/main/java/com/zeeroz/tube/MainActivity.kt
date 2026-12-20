@@ -1,167 +1,283 @@
 package com.zeeroz.tube
 
+import android.app.Activity
 import android.app.DownloadManager
 import android.content.Context
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
 import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
 import android.webkit.URLUtil
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.view.Gravity
+import android.view.View
+import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.graphics.Color
-import android.view.Gravity
-import android.view.ViewGroup
-import android.view.inputmethod.EditorInfo
 import android.widget.Toast
-import androidx.activity.ComponentActivity
 
-class MainActivity : ComponentActivity() {
-    private lateinit var web: WebView
+class MainActivity : Activity() {
+    private lateinit var browser: WebView
     private lateinit var address: EditText
     private lateinit var status: TextView
+    private lateinit var pageTitle: TextView
+    private var currentTab = "Home"
+    private val ink = Color.rgb(8, 19, 31)
+    private val panel = Color.rgb(20, 38, 56)
+    private val mint = Color.rgb(22, 214, 176)
+    private val downloads by lazy { getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(8, 19, 31)
-        window.navigationBarColor = Color.rgb(8, 19, 31)
-        buildScreen()
-        web.settings.javaScriptEnabled = true
-        web.settings.domStorageEnabled = true
-        web.settings.loadsImagesAutomatically = true
-        web.settings.mediaPlaybackRequiresUserGesture = true
-        web.webViewClient = object : WebViewClient() {
-            override fun onPageFinished(view: WebView?, url: String?) {
-                address.setText(url ?: "")
-                status.text = "Ready"
-            }
-        }
-        web.webChromeClient = WebChromeClient()
-        web.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
-            startDownload(url, userAgent, contentDisposition, mimeType)
-        }
-        web.loadDataWithBaseURL(
-            "https://zeeroz.com",
-            homeHtml(),
-            "text/html",
-            "UTF-8",
-            null
-        )
+        window.statusBarColor = ink
+        window.navigationBarColor = ink
+        buildLayout()
+        configureBrowser()
+        showHome()
     }
 
-    private fun buildScreen() {
+    private fun buildLayout() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.rgb(8, 19, 31))
-            setPadding(14, 12, 14, 8)
+            setBackgroundColor(ink)
+            setPadding(12, 8, 12, 6)
         }
+        val brandRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         val brand = TextView(this).apply {
             text = "▶  ZEEROZ TUBE"
-            textSize = 21f
-            setTextColor(Color.rgb(22, 214, 176))
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(4, 4, 4, 12)
+            textSize = 20f
+            setTextColor(mint)
+            setPadding(4, 8, 4, 8)
+            letterSpacing = 0.06f
         }
-        root.addView(brand, LinearLayout.LayoutParams(-1, 48))
-        val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        brandRow.addView(brand, LinearLayout.LayoutParams(0, 48, 1f))
+        val downloadsTop = Button(this).apply {
+            text = "↓"
+            contentDescription = "Downloads"
+            setOnClickListener { showDownloads() }
+        }
+        brandRow.addView(downloadsTop, LinearLayout.LayoutParams(48, 44))
+        root.addView(brandRow)
+
+        val addressRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         address = EditText(this).apply {
-            hint = "Search or enter website address"
+            hint = "Search or paste a media URL"
             textSize = 14f
             singleLine = true
             imeOptions = EditorInfo.IME_ACTION_GO
             setTextColor(Color.WHITE)
             setHintTextColor(Color.LTGRAY)
             setPadding(12, 0, 12, 0)
-            setBackgroundColor(Color.rgb(26, 42, 58))
+            setBackgroundColor(panel)
             setOnEditorActionListener { _, action, _ ->
                 if (action == EditorInfo.IME_ACTION_GO) { navigate(text.toString()); true } else false
             }
         }
-        bar.addView(address, LinearLayout.LayoutParams(0, 48, 1f))
-        val go = Button(this).apply {
-            text = "GO"
-            setOnClickListener { navigate(address.text.toString()) }
+        addressRow.addView(address, LinearLayout.LayoutParams(0, 48, 1f))
+        addressRow.addView(Button(this).apply { text = "GO"; setOnClickListener { navigate(address.text.toString()) } },
+            LinearLayout.LayoutParams(62, 48))
+        root.addView(addressRow)
+
+        pageTitle = TextView(this).apply {
+            text = "Your media, your way"
+            textSize = 12f
+            setTextColor(Color.LTGRAY)
+            setPadding(4, 7, 4, 5)
         }
-        bar.addView(go, LinearLayout.LayoutParams(64, 48))
-        root.addView(bar)
-        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        fun action(label: String, fn: () -> Unit) {
-            actions.addView(Button(this@MainActivity).apply { text = label; textSize = 11f; setOnClickListener { fn() } },
-                LinearLayout.LayoutParams(0, 44, 1f))
+        root.addView(pageTitle)
+        browser = WebView(this).apply { setBackgroundColor(ink) }
+        root.addView(browser, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        status = TextView(this).apply {
+            text = "Ready"
+            textSize = 11f
+            setTextColor(Color.LTGRAY)
+            setPadding(4, 5, 4, 5)
         }
-        action("HOME") { web.loadDataWithBaseURL("https://zeeroz.com", homeHtml(), "text/html", "UTF-8", null) }
-        action("BACK") { if (web.canGoBack()) web.goBack() }
-        action("FORWARD") { if (web.canGoForward()) web.goForward() }
-        action("REFRESH") { web.reload() }
-        root.addView(actions)
-        status = TextView(this).apply { text = "Browse the web and download directly available files"; textSize = 11f; setTextColor(Color.LTGRAY); setPadding(4, 5, 4, 5) }
         root.addView(status)
-        web = WebView(this).apply { setBackgroundColor(Color.rgb(8, 19, 31)) }
-        root.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
+        val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        fun navButton(label: String, action: () -> Unit) {
+            nav.addView(Button(this@MainActivity).apply {
+                text = label
+                textSize = 11f
+                setOnClickListener { action() }
+            }, LinearLayout.LayoutParams(0, 46, 1f))
+        }
+        navButton("HOME") { showHome() }
+        navButton("BROWSER") { showBrowser() }
+        navButton("DOWNLOADS") { showDownloads() }
+        navButton("BACK") { if (browser.canGoBack()) browser.goBack() }
+        root.addView(nav)
         setContentView(root)
     }
 
-    private fun navigate(input: String) {
-        val value = input.trim()
+    private fun configureBrowser() {
+        browser.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            loadsImagesAutomatically = true
+            mediaPlaybackRequiresUserGesture = true
+            allowFileAccess = false
+            allowContentAccess = false
+            mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        }
+        browser.addJavascriptInterface(DownloadBridge(), "Zeeroz")
+        browser.webViewClient = object : WebViewClient() {
+            override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                status.text = "Loading…"
+            }
+            override fun onPageFinished(view: WebView?, url: String?) {
+                address.setText(url ?: "")
+                pageTitle.text = view?.title ?: "Browsing"
+                status.text = "Ready"
+            }
+            override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
+                if (url.isNullOrBlank()) return true
+                val uri = Uri.parse(url)
+                return if (uri.scheme == "http" || uri.scheme == "https") false else true
+            }
+        }
+        browser.webChromeClient = WebChromeClient()
+        browser.setDownloadListener { url, userAgent, disposition, mime, _ ->
+            enqueueDownload(url, userAgent, disposition, mime)
+        }
+    }
+
+    private inner class DownloadBridge {
+        @JavascriptInterface
+        fun download(url: String) {
+            runOnUiThread { enqueueDownload(url, browser.settings.userAgentString, "", "") }
+        }
+    }
+
+    private fun navigate(raw: String) {
+        val value = raw.trim()
         if (value.isEmpty()) return
         val url = when {
             value.startsWith("https://") || value.startsWith("http://") -> value
             value.contains(".") && !value.contains(" ") -> "https://$value"
             else -> "https://www.google.com/search?q=" + Uri.encode(value)
         }
-        web.loadUrl(url)
+        currentTab = "Browser"
+        browser.loadUrl(url)
     }
 
-    private fun startDownload(url: String, userAgent: String, disposition: String, mime: String) {
+    private fun enqueueDownload(url: String, userAgent: String, disposition: String, mime: String) {
         try {
             val uri = Uri.parse(url)
-            require(uri.scheme == "https" || uri.scheme == "http") { "Unsupported download link" }
+            require(uri.scheme == "https" || uri.scheme == "http") { "Only HTTP/HTTPS links are supported" }
+            val filename = URLUtil.guessFileName(url, disposition, mime).replace(Regex("[\\\\/:*?\"<>|]"), "_")
             val request = DownloadManager.Request(uri)
-                .setTitle(URLUtil.guessFileName(url, disposition, mime))
+                .setTitle(filename)
                 .setDescription("Downloading with Zeeroz Tube")
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                 .setAllowedOverMetered(true)
                 .setAllowedOverRoaming(false)
-                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,
-                    URLUtil.guessFileName(url, disposition, mime))
-            val cookie = CookieManager.getInstance().getCookie(url)
-            if (!cookie.isNullOrBlank()) request.addRequestHeader("Cookie", cookie)
+                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename)
+            CookieManager.getInstance().getCookie(url)?.takeIf { it.isNotBlank() }?.let {
+                request.addRequestHeader("Cookie", it)
+            }
             if (userAgent.isNotBlank()) request.addRequestHeader("User-Agent", userAgent)
-            val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-            manager.enqueue(request)
-            Toast.makeText(this, "Download started. Check notifications.", Toast.LENGTH_LONG).show()
-            status.text = "Download started"
+            downloads.enqueue(request)
+            status.text = "Download started: $filename"
+            Toast.makeText(this, "Download started. Check the Downloads tab.", Toast.LENGTH_LONG).show()
         } catch (e: Exception) {
-            Toast.makeText(this, "Unable to download: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Download failed: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
+
+    private fun showHome() {
+        currentTab = "Home"
+        address.setText("")
+        pageTitle.text = "Welcome to Zeeroz Tube"
+        browser.loadDataWithBaseURL("https://zeeroz.com", homeHtml(), "text/html", "UTF-8", null)
+    }
+
+    private fun showBrowser() {
+        currentTab = "Browser"
+        pageTitle.text = "Built-in browser"
+        if (browser.url.isNullOrBlank() || browser.url == "about:blank") {
+            browser.loadDataWithBaseURL("https://www.google.com", "<meta name='viewport' content='width=device-width, initial-scale=1'><body style='background:#08131f;color:white;font-family:Arial;padding:24px'><h2>Browse the web</h2><p>Search above or paste a website address.</p></body>", "text/html", "UTF-8", null)
+        }
+    }
+
+    private fun showDownloads() {
+        currentTab = "Downloads"
+        pageTitle.text = "Download manager"
+        val rows = StringBuilder()
+        val query = DownloadManager.Query()
+        downloads.query(query)?.use { cursor ->
+            val idCol = cursor.getColumnIndex(DownloadManager.COLUMN_ID)
+            val titleCol = cursor.getColumnIndex(DownloadManager.COLUMN_TITLE)
+            val statusCol = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS)
+            val totalCol = cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
+            val soFarCol = cursor.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)
+            while (cursor.moveToNext()) {
+                val title = cursor.getString(titleCol) ?: "Download"
+                val state = when (cursor.getInt(statusCol)) {
+                    DownloadManager.STATUS_SUCCESSFUL -> "Completed"
+                    DownloadManager.STATUS_FAILED -> "Failed"
+                    DownloadManager.STATUS_PAUSED -> "Paused"
+                    DownloadManager.STATUS_PENDING -> "Queued"
+                    DownloadManager.STATUS_RUNNING -> "Downloading"
+                    else -> "Unknown"
+                }
+                val total = if (totalCol >= 0) cursor.getLong(totalCol) else -1L
+                val done = if (soFarCol >= 0) cursor.getLong(soFarCol) else 0L
+                val size = if (total > 0) "${done / 1024} / ${total / 1024} KB" else "Size unknown"
+                rows.append("<div class='item'><b>${escapeHtml(title)}</b><p>$state · $size</p></div>")
+            }
+        }
+        if (rows.isEmpty()) rows.append("<p>No downloads yet. Browse to a page offering a direct downloadable file.</p>")
+        val html = """
+            <html><meta name="viewport" content="width=device-width, initial-scale=1">
+            <body style="background:#08131f;color:#f4f7fb;font-family:Arial;padding:20px">
+            <h2 style="color:#16d6b0">Downloads</h2>$rows
+            <p style="color:#91a4b4;font-size:12px">Files are saved in your device's Downloads folder. Use the Android Files app to open them.</p>
+            </body></html>
+        """.trimIndent()
+        browser.loadDataWithBaseURL("https://zeeroz.com", html, "text/html", "UTF-8", null)
+    }
+
+    private fun escapeHtml(value: String): String = value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 
     private fun homeHtml() = """
         <html><meta name="viewport" content="width=device-width, initial-scale=1">
         <body style="margin:0;background:#08131f;color:#f4f7fb;font-family:Arial;padding:22px">
-        <div style="color:#16d6b0;font-size:13px;letter-spacing:3px;font-weight:bold">WELCOME TO</div>
+        <div style="color:#16d6b0;font-size:12px;letter-spacing:3px;font-weight:bold">WELCOME TO</div>
         <h1 style="font-size:32px;margin:8px 0">Zeeroz Tube</h1>
-        <p style="color:#aebdca">Browse the web. Save directly downloadable media and files.</p>
-        <div style="background:#142638;border:1px solid #28465a;border-radius:16px;padding:16px;margin-top:24px">
-        <b style="color:#16d6b0">Quick access</b><p><a style="color:white" href="https://www.google.com">Google Search</a></p>
-        <p><a style="color:white" href="https://www.archive.org">Internet Archive</a></p>
+        <p style="color:#aebdca;line-height:1.5">Browse the web and save media files that websites make available for download.</p>
+        <div style="background:#142638;border:1px solid #28465a;border-radius:16px;padding:16px;margin-top:20px">
+        <b style="color:#16d6b0">Download a direct media link</b>
+        <input id="url" placeholder="Paste MP4, MP3 or file URL" style="box-sizing:border-box;width:100%;padding:13px;margin-top:12px;border:0;border-radius:9px;background:#263e52;color:white">
+        <button onclick="let u=document.getElementById('url').value.trim();if(u)Zeeroz.download(u)" style="margin-top:10px;width:100%;padding:13px;border:0;border-radius:9px;background:#16d6b0;color:#08131f;font-weight:bold">DOWNLOAD FILE</button>
+        </div>
+        <div style="margin-top:20px;background:#142638;border-radius:16px;padding:16px">
+        <b style="color:#16d6b0">Explore public media</b>
         <p><a style="color:white" href="https://commons.wikimedia.org">Wikimedia Commons</a></p>
-        </div><p style="font-size:12px;color:#8193a3;margin-top:24px">Downloads work for direct files that the source website makes available. Zeeroz Tube does not bypass DRM, paywalls, or platform restrictions.</p>
+        <p><a style="color:white" href="https://archive.org">Internet Archive</a></p>
+        <p><a style="color:white" href="https://www.google.com">Google Search</a></p>
+        </div>
+        <p style="font-size:12px;color:#8193a3;margin-top:22px;line-height:1.5">Downloads depend on the source website and its permissions. Protected streams, DRM, paywalls and platform restrictions are not bypassed.</p>
         </body></html>
     """.trimIndent()
 
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
-        if (::web.isInitialized && web.canGoBack()) web.goBack() else super.onBackPressed()
+        if (::browser.isInitialized && browser.canGoBack()) browser.goBack() else showHome()
     }
 
     override fun onDestroy() {
-        if (::web.isInitialized) web.destroy()
+        if (::browser.isInitialized) {
+            browser.removeJavascriptInterface("Zeeroz")
+            browser.destroy()
+        }
         super.onDestroy()
     }
 }
