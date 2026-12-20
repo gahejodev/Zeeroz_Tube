@@ -11,6 +11,7 @@ import android.os.Environment
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.URLUtil
+import android.webkit.MimeTypeMap
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -214,9 +215,26 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun isYouTubeUrl(raw: String): Boolean {
+        val host = runCatching { Uri.parse(raw.trim()).host?.lowercase().orEmpty() }.getOrDefault("")
+        return host == "youtu.be" || host.endsWith(".youtu.be") ||
+            host == "youtube.com" || host.endsWith(".youtube.com") ||
+            host == "youtube-nocookie.com" || host.endsWith(".youtube-nocookie.com")
+    }
+
+    private fun showUnsupportedYouTube() {
+        status.text = "YouTube link detected — direct downloading is not supported"
+        Toast.makeText(this, "YouTube links are not direct media files. Use direct media URLs or downloads officially provided by the source.", Toast.LENGTH_LONG).show()
+    }
+
     private fun navigate(raw: String) {
         val value = raw.trim()
         if (value.isEmpty()) return
+        if (isYouTubeUrl(value)) {
+            showUnsupportedYouTube()
+            pageTitle.text = "YouTube link not downloadable here"
+            return
+        }
         val url = when {
             value.startsWith("https://") || value.startsWith("http://") -> value
             value.contains(".") && !value.contains(" ") -> "https://$value"
@@ -228,6 +246,10 @@ class MainActivity : Activity() {
 
     private fun enqueueDownload(url: String, userAgent: String, disposition: String, mime: String) {
         try {
+            if (isYouTubeUrl(url)) {
+                showUnsupportedYouTube()
+                return
+            }
             val uri = Uri.parse(url)
             require(uri.scheme == "https" || uri.scheme == "http") { "Only HTTP/HTTPS links are supported" }
             val filename = URLUtil.guessFileName(url, disposition, mime).replace(Regex("[\\\\/:*?\"<>|]"), "_")
@@ -282,12 +304,20 @@ class MainActivity : Activity() {
                 Toast.makeText(this, "File is not ready yet", Toast.LENGTH_SHORT).show()
                 return
             }
-            val mime = downloads.getMimeTypeForDownloadedFile(id) ?: "*/*"
-            val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            val storedMime = downloads.getMimeTypeForDownloadedFile(id)
+            val extension = runCatching { URLUtil.guessFileName(uri.toString(), null, storedMime).substringAfterLast('.', "").lowercase() }.getOrDefault("")
+            val mime = storedMime?.takeIf { it.isNotBlank() && it != "application/octet-stream" }
+                ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension) ?: "*/*"
+            if (mime.startsWith("text/html") || mime == "application/xhtml+xml") {
+                Toast.makeText(this, "This is a webpage, not a playable media file. Use a direct MP4/MP3 link.", Toast.LENGTH_LONG).show()
+                return
+            }
+            val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             startActivity(Intent.createChooser(intent, "Open with"))
+        } catch (e: android.content.ActivityNotFoundException) {
+            Toast.makeText(this, "No app can open this file. Install a compatible video or music player.", Toast.LENGTH_LONG).show()
         } catch (e: Exception) {
-            Toast.makeText(this, "No compatible app found", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Unable to open this download: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -342,7 +372,7 @@ class MainActivity : Activity() {
                 rows.append("<div style='background:#2b2b2b;border:1px solid #555555;border-radius:12px;padding:13px;margin:12px 0'><b>${escapeHtml(title)}</b><p style='color:#d1d1d1'>$state · $size</p>$action</div>")
             }
         }
-        if (rows.isEmpty()) rows.append("<p>No downloads yet. Browse to a page offering a direct downloadable file.</p>")
+        if (rows.isEmpty()) rows.append("<p>No downloads yet. Use a direct MP4, MP3 or other file link from a source that permits downloading.</p>")
         val html = """
             <html><meta name="viewport" content="width=device-width, initial-scale=1">
             <body style="background:#111111;color:#f4f7fb;font-family:Arial;padding:20px">
@@ -360,7 +390,7 @@ class MainActivity : Activity() {
         <body style="margin:0;background:#111111;color:#f4f7fb;font-family:Arial;padding:22px">
         <div style="color:#ffd400;font-size:12px;letter-spacing:3px;font-weight:bold">WELCOME TO</div>
         <h1 style="font-size:32px;margin:8px 0">Zeeroz Tube</h1>
-        <p style="color:#c8c8c8;line-height:1.5">Browse the web and save media files that websites make available for download.</p>
+        <p style="color:#c8c8c8;line-height:1.5">Browse the web and save direct media files that their source makes available for download.</p>
         <div style="background:#2b2b2b;border:1px solid #555555;border-radius:16px;padding:16px;margin-top:20px">
         <b style="color:#ffd400">Download a direct media link</b>
         <input id="url" placeholder="Paste MP4, MP3 or file URL" style="box-sizing:border-box;width:100%;padding:13px;margin-top:12px;border:0;border-radius:9px;background:#3a3a3a;color:white">
@@ -373,7 +403,7 @@ class MainActivity : Activity() {
         <p><a style="color:white" href="https://archive.org">Internet Archive</a></p>
         <p><a style="color:white" href="https://www.google.com">Google Search</a></p>
         </div>
-        <p style="font-size:12px;color:#a8a8a8;margin-top:22px;line-height:1.5">Downloads depend on the source website and its permissions. Protected streams, DRM, paywalls and platform restrictions are not bypassed.</p>
+        <p style="font-size:12px;color:#a8a8a8;margin-top:22px;line-height:1.5">Use direct MP4/MP3 or file links. YouTube watch links are not direct media files and are not downloaded by this app. Protected streams, DRM, paywalls and platform restrictions are not bypassed.</p>
         </body></html>
     """.trimIndent()
 
