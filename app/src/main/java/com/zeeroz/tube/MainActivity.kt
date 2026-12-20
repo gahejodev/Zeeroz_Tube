@@ -43,30 +43,37 @@ class MainActivity : Activity() {
         showHome()
     }
 
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
     private fun buildLayout() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(ink)
-            setPadding(12, 8, 12, 6)
+            setPadding(dp(10), dp(4), dp(10), dp(4))
+            clipToPadding = false
         }
-        val brandRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+
+        val brandRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
         val brand = TextView(this).apply {
             text = "▶  ZEEROZ TUBE"
-            textSize = 20f
+            textSize = 19f
             setTextColor(mint)
-            setPadding(4, 8, 4, 8)
-            letterSpacing = 0.06f
+            gravity = Gravity.CENTER_VERTICAL
+            letterSpacing = 0.04f
+            maxLines = 1
         }
-        brandRow.addView(brand, LinearLayout.LayoutParams(0, 48, 1f))
-        val downloadsTop = Button(this).apply {
-            text = "↓"
-            contentDescription = "Downloads"
-            setOnClickListener { showDownloads() }
-        }
-        brandRow.addView(downloadsTop, LinearLayout.LayoutParams(48, 44))
-        root.addView(brandRow)
+        brandRow.addView(brand, LinearLayout.LayoutParams(0, dp(42), 1f))
+        brandRow.addView(makeAction("↓", 44) { showDownloads() },
+            LinearLayout.LayoutParams(dp(44), dp(40)))
+        root.addView(brandRow, LinearLayout.LayoutParams(-1, dp(42)))
 
-        val addressRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val addressRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
         address = EditText(this).apply {
             hint = "Search or paste a media URL"
             textSize = 14f
@@ -74,48 +81,80 @@ class MainActivity : Activity() {
             imeOptions = EditorInfo.IME_ACTION_GO
             setTextColor(Color.WHITE)
             setHintTextColor(Color.LTGRAY)
-            setPadding(12, 0, 12, 0)
+            setPadding(dp(11), 0, dp(8), 0)
             setBackgroundColor(panel)
             setOnEditorActionListener { _, action, _ ->
-                if (action == EditorInfo.IME_ACTION_GO) { navigate(text.toString()); true } else false
+                if (action == EditorInfo.IME_ACTION_GO) {
+                    navigate(text.toString())
+                    true
+                } else false
             }
         }
-        addressRow.addView(address, LinearLayout.LayoutParams(0, 48, 1f))
-        addressRow.addView(Button(this).apply { text = "GO"; setOnClickListener { navigate(address.text.toString()) } },
-            LinearLayout.LayoutParams(62, 48))
-        root.addView(addressRow)
+        addressRow.addView(address, LinearLayout.LayoutParams(0, dp(46), 1f))
+        addressRow.addView(makeAction("GO", 52) { navigate(address.text.toString()) },
+            LinearLayout.LayoutParams(dp(56), dp(46)))
+        root.addView(addressRow, LinearLayout.LayoutParams(-1, dp(46)))
 
         pageTitle = TextView(this).apply {
             text = "Your media, your way"
             textSize = 12f
             setTextColor(Color.LTGRAY)
-            setPadding(4, 7, 4, 5)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4), 0, dp(4), 0)
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
         }
-        root.addView(pageTitle)
-        browser = WebView(this).apply { setBackgroundColor(ink) }
+        root.addView(pageTitle, LinearLayout.LayoutParams(-1, dp(28)))
+
+        browser = WebView(this).apply {
+            setBackgroundColor(ink)
+            isVerticalScrollBarEnabled = true
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            isNestedScrollingEnabled = true
+        }
         root.addView(browser, LinearLayout.LayoutParams(-1, 0, 1f))
 
         status = TextView(this).apply {
             text = "Ready"
             textSize = 11f
             setTextColor(Color.LTGRAY)
-            setPadding(4, 5, 4, 5)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4), 0, dp(4), 0)
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
         }
-        root.addView(status)
-        val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        fun navButton(label: String, action: () -> Unit) {
-            nav.addView(Button(this@MainActivity).apply {
-                text = label
-                textSize = 11f
-                setOnClickListener { action() }
-            }, LinearLayout.LayoutParams(0, 46, 1f))
+        root.addView(status, LinearLayout.LayoutParams(-1, dp(24)))
+
+        val nav = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
         }
-        navButton("HOME") { showHome() }
-        navButton("BROWSER") { showBrowser() }
-        navButton("DOWNLOADS") { showDownloads() }
-        navButton("BACK") { if (browser.canGoBack()) browser.goBack() }
-        root.addView(nav)
+        nav.addView(makeAction("HOME", 0) { showHome() },
+            LinearLayout.LayoutParams(0, dp(44), 1f))
+        nav.addView(makeAction("BROWSER", 0) { showBrowser() },
+            LinearLayout.LayoutParams(0, dp(44), 1f))
+        nav.addView(makeAction("FILES", 0) { showDownloads() },
+            LinearLayout.LayoutParams(0, dp(44), 1f))
+        nav.addView(makeAction("BACK", 0) {
+            if (browser.canGoBack()) browser.goBack() else showHome()
+        }, LinearLayout.LayoutParams(0, dp(44), 1f))
+        root.addView(nav, LinearLayout.LayoutParams(-1, dp(46)))
         setContentView(root)
+    }
+
+    private fun makeAction(label: String, minWidth: Int, action: () -> Unit): TextView {
+        return TextView(this).apply {
+            text = label
+            textSize = 11f
+            setTextColor(if (label == "GO" || label == "↓") ink else Color.WHITE)
+            setBackgroundColor(if (label == "GO" || label == "↓") mint else panel)
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            isSingleLine = true
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            setOnClickListener { action() }
+        }
     }
 
     private fun configureBrowser() {
@@ -127,6 +166,9 @@ class MainActivity : Activity() {
             allowFileAccess = false
             allowContentAccess = false
             mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            setSupportZoom(true)
+            builtInZoomControls = true
+            displayZoomControls = false
         }
         browser.addJavascriptInterface(DownloadBridge(), "Zeeroz")
         browser.webViewClient = object : WebViewClient() {
