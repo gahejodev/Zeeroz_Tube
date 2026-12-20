@@ -3,6 +3,7 @@ package com.zeeroz.tube
 import android.app.Activity
 import android.app.DownloadManager
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
@@ -154,6 +155,21 @@ class MainActivity : Activity() {
         fun download(url: String) {
             runOnUiThread { enqueueDownload(url, browser.settings.userAgentString, "", "") }
         }
+        @JavascriptInterface
+        fun play(url: String) {
+            runOnUiThread { previewMedia(url) }
+        }
+        @JavascriptInterface
+        fun open(id: Long) {
+            runOnUiThread { openDownloadedFile(id) }
+        }
+        @JavascriptInterface
+        fun remove(id: Long) {
+            runOnUiThread {
+                downloads.remove(id)
+                showDownloads()
+            }
+        }
     }
 
     private fun navigate(raw: String) {
@@ -192,6 +208,47 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun previewMedia(rawUrl: String) {
+        val uri = Uri.parse(rawUrl.trim())
+        if (uri.scheme != "https" && uri.scheme != "http") {
+            Toast.makeText(this, "Enter a valid HTTP/HTTPS media URL", Toast.LENGTH_LONG).show()
+            return
+        }
+        val path = uri.path?.lowercase() ?: ""
+        val audio = listOf(".mp3", ".m4a", ".aac", ".wav", ".ogg", ".flac").any { path.endsWith(it) }
+        val mediaUrl = escapeHtml(uri.toString())
+        val player = if (audio) {
+            "<audio controls autoplay style='width:100%'><source src=\"$mediaUrl\"></audio>"
+        } else {
+            "<video controls autoplay playsinline style='width:100%;max-height:65vh;background:#000'><source src=\"$mediaUrl\"></video>"
+        }
+        pageTitle.text = "Media player"
+        browser.loadDataWithBaseURL("https://zeeroz.com", """
+            <html><meta name="viewport" content="width=device-width, initial-scale=1">
+            <body style="background:#08131f;color:white;font-family:Arial;padding:18px">
+            <h2 style="color:#16d6b0">Zeeroz Player</h2>
+            $player
+            <p style="color:#9fb0bf;font-size:12px">Playback depends on the media format and source server.</p>
+            </body></html>
+        """.trimIndent(), "text/html", "UTF-8", null)
+    }
+
+    private fun openDownloadedFile(id: Long) {
+        try {
+            val uri = downloads.getUriForDownloadedFile(id)
+            if (uri == null) {
+                Toast.makeText(this, "File is not ready yet", Toast.LENGTH_SHORT).show()
+                return
+            }
+            val mime = downloads.getMimeTypeForDownloadedFile(id) ?: "*/*"
+            val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            startActivity(Intent.createChooser(intent, "Open with"))
+        } catch (e: Exception) {
+            Toast.makeText(this, "No compatible app found", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun showHome() {
         currentTab = "Home"
         address.setText("")
@@ -219,8 +276,10 @@ class MainActivity : Activity() {
             val totalCol = cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
             val soFarCol = cursor.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)
             while (cursor.moveToNext()) {
+                val id = cursor.getLong(idCol)
                 val title = cursor.getString(titleCol) ?: "Download"
-                val state = when (cursor.getInt(statusCol)) {
+                val stateCode = cursor.getInt(statusCol)
+                val state = when (stateCode) {
                     DownloadManager.STATUS_SUCCESSFUL -> "Completed"
                     DownloadManager.STATUS_FAILED -> "Failed"
                     DownloadManager.STATUS_PAUSED -> "Paused"
@@ -231,7 +290,14 @@ class MainActivity : Activity() {
                 val total = if (totalCol >= 0) cursor.getLong(totalCol) else -1L
                 val done = if (soFarCol >= 0) cursor.getLong(soFarCol) else 0L
                 val size = if (total > 0) "${done / 1024} / ${total / 1024} KB" else "Size unknown"
-                rows.append("<div class='item'><b>${escapeHtml(title)}</b><p>$state · $size</p></div>")
+                val action = if (stateCode == DownloadManager.STATUS_SUCCESSFUL) {
+                    "<button onclick='Zeeroz.open($id)'>OPEN</button>"
+                } else if (stateCode == DownloadManager.STATUS_RUNNING || stateCode == DownloadManager.STATUS_PENDING || stateCode == DownloadManager.STATUS_PAUSED) {
+                    "<button onclick='Zeeroz.remove($id)'>CANCEL</button>"
+                } else {
+                    "<button onclick='Zeeroz.remove($id)'>REMOVE</button>"
+                }
+                rows.append("<div style='background:#142638;border:1px solid #28465a;border-radius:12px;padding:13px;margin:12px 0'><b>${escapeHtml(title)}</b><p style='color:#b6c5d1'>$state · $size</p>$action</div>")
             }
         }
         if (rows.isEmpty()) rows.append("<p>No downloads yet. Browse to a page offering a direct downloadable file.</p>")
@@ -257,6 +323,7 @@ class MainActivity : Activity() {
         <b style="color:#16d6b0">Download a direct media link</b>
         <input id="url" placeholder="Paste MP4, MP3 or file URL" style="box-sizing:border-box;width:100%;padding:13px;margin-top:12px;border:0;border-radius:9px;background:#263e52;color:white">
         <button onclick="let u=document.getElementById('url').value.trim();if(u)Zeeroz.download(u)" style="margin-top:10px;width:100%;padding:13px;border:0;border-radius:9px;background:#16d6b0;color:#08131f;font-weight:bold">DOWNLOAD FILE</button>
+        <button onclick="let u=document.getElementById('url').value.trim();if(u)Zeeroz.play(u)" style="margin-top:8px;width:100%;padding:13px;border:1px solid #16d6b0;border-radius:9px;background:#142638;color:#16d6b0;font-weight:bold">PLAY / PREVIEW MEDIA</button>
         </div>
         <div style="margin-top:20px;background:#142638;border-radius:16px;padding:16px">
         <b style="color:#16d6b0">Explore public media</b>
