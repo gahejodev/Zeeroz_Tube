@@ -229,18 +229,18 @@ class MainActivity : Activity() {
         root.addView(nav, LinearLayout.LayoutParams(-1, dp(46)))
         setContentView(root)
         root.setOnApplyWindowInsetsListener { view, insets ->
-            val bars = if (Build.VERSION.SDK_INT >= 30) {
-                insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+            if (Build.VERSION.SDK_INT >= 30) {
+                val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                view.setPadding(dp(10) + bars.left, dp(4) + bars.top, dp(10) + bars.right, dp(4) + bars.bottom)
             } else {
                 @Suppress("DEPRECATION")
-                android.graphics.Insets.of(
-                    insets.systemWindowInsetLeft,
-                    insets.systemWindowInsetTop,
-                    insets.systemWindowInsetRight,
-                    insets.systemWindowInsetBottom
+                view.setPadding(
+                    dp(10) + insets.systemWindowInsetLeft,
+                    dp(4) + insets.systemWindowInsetTop,
+                    dp(10) + insets.systemWindowInsetRight,
+                    dp(4) + insets.systemWindowInsetBottom
                 )
             }
-            view.setPadding(dp(10) + bars.left, dp(4) + bars.top, dp(10) + bars.right, dp(4) + bars.bottom)
             insets
         }
         root.requestApplyInsets()
