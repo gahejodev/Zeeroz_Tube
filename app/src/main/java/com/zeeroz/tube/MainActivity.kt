@@ -42,6 +42,36 @@ class MainActivity : Activity() {
         buildLayout()
         configureBrowser()
         showHome()
+        handleIncomingIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    private fun handleIncomingIntent(intent: Intent?) {
+        if (intent == null) return
+        val shared = when (intent.action) {
+            Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)
+            Intent.ACTION_VIEW -> intent.dataString
+            else -> null
+        }?.trim().orEmpty()
+        val url = Regex("https?://[^\\\\s<>\\\\\"]+", RegexOption.IGNORE_CASE)
+            .find(shared)?.value?.trimEnd('.', ',', ')', ']', '!', '?')
+        if (!url.isNullOrBlank()) {
+            address.setText(url)
+            val path = runCatching { Uri.parse(url).path?.lowercase().orEmpty() }.getOrDefault("")
+            val directFile = listOf(".mp4", ".m4v", ".webm", ".mov", ".mp3", ".m4a", ".aac", ".wav", ".ogg", ".flac", ".pdf", ".zip")
+                .any { path.endsWith(it) }
+            if (directFile && platformName(url) == null) {
+                enqueueDownload(url, browser.settings.userAgentString, "", "")
+            } else {
+                navigate(url)
+                status.text = "Link received. Use an official download option when the source provides one."
+            }
+        }
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
