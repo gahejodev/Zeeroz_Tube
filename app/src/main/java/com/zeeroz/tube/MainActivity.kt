@@ -8,6 +8,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.provider.OpenableColumns
@@ -20,6 +21,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.view.Gravity
 import android.view.View
+import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
@@ -226,6 +228,22 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(0, dp(44), 1f))
         root.addView(nav, LinearLayout.LayoutParams(-1, dp(46)))
         setContentView(root)
+        root.setOnApplyWindowInsetsListener { view, insets ->
+            val bars = if (Build.VERSION.SDK_INT >= 30) {
+                insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+            } else {
+                @Suppress("DEPRECATION")
+                android.graphics.Insets.of(
+                    insets.systemWindowInsetLeft,
+                    insets.systemWindowInsetTop,
+                    insets.systemWindowInsetRight,
+                    insets.systemWindowInsetBottom
+                )
+            }
+            view.setPadding(dp(10) + bars.left, dp(4) + bars.top, dp(10) + bars.right, dp(4) + bars.bottom)
+            insets
+        }
+        root.requestApplyInsets()
     }
 
     private fun makeAction(label: String, minWidth: Int, action: () -> Unit): TextView {
@@ -472,8 +490,8 @@ class MainActivity : Activity() {
         }
         if (rows.isEmpty()) rows.append("<p>No downloads yet. Use a direct MP4, MP3 or other file link from a source that permits downloading.</p>")
         val html = """
-            <html><meta name="viewport" content="width=device-width, initial-scale=1">
-            <body style="background:#111111;color:#f4f7fb;font-family:Arial;padding:20px">
+            <html><head><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+            <style>*{box-sizing:border-box}html,body{margin:0;min-height:100%;width:100%;overflow-x:hidden}body{background:#111111;color:#f4f7fb;font-family:Arial,sans-serif;padding:18px 14px 28px;overflow-y:auto}button{min-height:42px;padding:10px 18px;border:0;border-radius:9px;background:#ffd400;color:#111;font-weight:700}p{line-height:1.5;overflow-wrap:anywhere}</style></head><body>
             <h2 style="color:#ffd400">Downloads</h2>$rows
             <p style="color:#bdbdbd;font-size:12px">Files are saved in your device's Downloads folder. Use the Android Files app to open them.</p>
             </body></html>
@@ -484,13 +502,21 @@ class MainActivity : Activity() {
     private fun escapeHtml(value: String): String = value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 
     private fun homeHtml() = """
-        <html><meta name="viewport" content="width=device-width, initial-scale=1">
-        <body style="margin:0;background:#111111;color:#f4f7fb;font-family:Arial;padding:22px">
+        <html><head><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <style>
+          *{box-sizing:border-box}html,body{margin:0;min-height:100%;width:100%;overflow-x:hidden}
+          body{background:#111111;color:#f4f7fb;font-family:Arial,sans-serif;padding:18px 14px 28px;overflow-y:auto}
+          h1{font-size:clamp(26px,7vw,34px);overflow-wrap:anywhere}p{line-height:1.55;overflow-wrap:anywhere}
+          a{max-width:100%;overflow-wrap:anywhere}input,button{font:inherit;max-width:100%}button{min-height:44px;cursor:pointer}
+          .platform-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
+          .platform-card{min-width:0;min-height:82px;display:block;text-decoration:none;background:#2b2b2b;border:1px solid #555;border-radius:13px;padding:14px;color:#fff;overflow-wrap:anywhere}
+          @media(max-width:340px){.platform-grid{grid-template-columns:1fr}}
+        </style></head><body>
         <div style="color:#ffd400;font-size:12px;letter-spacing:3px;font-weight:bold">WELCOME TO</div>
         <h1 style="font-size:32px;margin:8px 0">Zeeroz Tube</h1>
         <p style="color:#c8c8c8;line-height:1.5">Your all-in-one media hub. Browse popular platforms, preview permitted media and manage your downloads in one place.</p>
-        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px">
-          <a href="https://www.tiktok.com" style="display:block;text-decoration:none;background:#2b2b2b;border:1px solid #555;border-radius:13px;padding:15px;color:#fff"><b style="color:#ffd400">TikTok</b><div style="font-size:11px;color:#bbb;margin-top:5px">Open platform</div></a>
+        <div class="platform-grid">
+          <a href="https://www.tiktok.com" class="platform-card"><b style="color:#ffd400">TikTok</b><div style="font-size:11px;color:#bbb;margin-top:5px">Open platform</div></a>
           <a href="https://www.youtube.com" style="display:block;text-decoration:none;background:#2b2b2b;border:1px solid #555;border-radius:13px;padding:15px;color:#fff"><b style="color:#ffd400">YouTube</b><div style="font-size:11px;color:#bbb;margin-top:5px">Open platform</div></a>
           <a href="https://www.instagram.com" style="display:block;text-decoration:none;background:#2b2b2b;border:1px solid #555;border-radius:13px;padding:15px;color:#fff"><b style="color:#ffd400">Instagram</b><div style="font-size:11px;color:#bbb;margin-top:5px">Open platform</div></a>
           <a href="https://www.facebook.com" style="display:block;text-decoration:none;background:#2b2b2b;border:1px solid #555;border-radius:13px;padding:15px;color:#fff"><b style="color:#ffd400">Facebook</b><div style="font-size:11px;color:#bbb;margin-top:5px">Open platform</div></a>
@@ -499,7 +525,7 @@ class MainActivity : Activity() {
         </div>
         <div style="background:#2b2b2b;border:1px solid #555555;border-radius:16px;padding:16px;margin-top:16px">
         <b style="color:#ffd400">Download permitted media</b>
-        <input id="url" placeholder="Paste MP4, MP3 or file URL" style="box-sizing:border-box;width:100%;padding:13px;margin-top:12px;border:0;border-radius:9px;background:#3a3a3a;color:white">
+        <input id="url" type="url" inputmode="url" autocomplete="url" placeholder="Paste a permitted MP4, MP3 or file URL" style="box-sizing:border-box;width:100%;padding:13px;margin-top:12px;border:0;border-radius:9px;background:#3a3a3a;color:white">
         <button onclick="let u=document.getElementById('url').value.trim();if(u)Zeeroz.download(u)" style="margin-top:10px;width:100%;padding:13px;border:0;border-radius:9px;background:#ffd400;color:#111111;font-weight:bold">DOWNLOAD FILE</button>
         <button onclick="let u=document.getElementById('url').value.trim();if(u)Zeeroz.play(u)" style="margin-top:8px;width:100%;padding:13px;border:1px solid #ffd400;border-radius:9px;background:#2b2b2b;color:#ffd400;font-weight:bold">PLAY / PREVIEW MEDIA</button>
         </div>
