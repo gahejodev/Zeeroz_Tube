@@ -63,7 +63,7 @@ class MainActivity : Activity() {
             Intent.ACTION_VIEW -> intent.dataString
             else -> null
         }?.trim().orEmpty()
-        val url = Regex("""https?://[^\\s<>"]+""", RegexOption.IGNORE_CASE)
+        val url = Regex("""https?://[^\s<>"]+""", RegexOption.IGNORE_CASE)
             .find(shared)?.value?.trimEnd('.', ',', ')', ']', '!', '?')
         if (!url.isNullOrBlank()) {
             address.setText(url)
