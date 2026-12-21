@@ -227,27 +227,37 @@ class MainActivity : Activity() {
         Toast.makeText(this, "YouTube links are not direct media files. Use direct media URLs or downloads officially provided by the source.", Toast.LENGTH_LONG).show()
     }
 
+    private fun platformName(raw: String): String? {
+        val host = runCatching { Uri.parse(raw.trim()).host?.lowercase().orEmpty() }.getOrDefault("")
+        return when {
+            host == "youtube.com" || host.endsWith(".youtube.com") || host == "youtu.be" || host.endsWith(".youtu.be") -> "YouTube"
+            host == "tiktok.com" || host.endsWith(".tiktok.com") -> "TikTok"
+            host == "instagram.com" || host.endsWith(".instagram.com") -> "Instagram"
+            host == "facebook.com" || host.endsWith(".facebook.com") || host == "fb.watch" -> "Facebook"
+            host == "x.com" || host.endsWith(".x.com") || host == "twitter.com" || host.endsWith(".twitter.com") -> "X"
+            else -> null
+        }
+    }
+
     private fun navigate(raw: String) {
         val value = raw.trim()
         if (value.isEmpty()) return
-        if (isYouTubeUrl(value)) {
-            showUnsupportedYouTube()
-            pageTitle.text = "YouTube link not downloadable here"
-            return
-        }
         val url = when {
             value.startsWith("https://") || value.startsWith("http://") -> value
             value.contains(".") && !value.contains(" ") -> "https://$value"
             else -> "https://www.google.com/search?q=" + Uri.encode(value)
         }
         currentTab = "Browser"
+        platformName(url)?.let { status.text = "$it opened. Downloads depend on official source options and permissions." }
         browser.loadUrl(url)
     }
 
     private fun enqueueDownload(url: String, userAgent: String, disposition: String, mime: String) {
         try {
-            if (isYouTubeUrl(url)) {
-                showUnsupportedYouTube()
+            val platform = platformName(url)
+            if (platform != null) {
+                status.text = "$platform link detected. Use the platform's own download/share options where available; protected streams are not extracted."
+                Toast.makeText(this, "$platform media can only be saved when the source provides an authorized downloadable file.", Toast.LENGTH_LONG).show()
                 return
             }
             val uri = Uri.parse(url)
@@ -394,9 +404,17 @@ class MainActivity : Activity() {
         <body style="margin:0;background:#111111;color:#f4f7fb;font-family:Arial;padding:22px">
         <div style="color:#ffd400;font-size:12px;letter-spacing:3px;font-weight:bold">WELCOME TO</div>
         <h1 style="font-size:32px;margin:8px 0">Zeeroz Tube</h1>
-        <p style="color:#c8c8c8;line-height:1.5">Browse the web and save direct media files that their source makes available for download.</p>
-        <div style="background:#2b2b2b;border:1px solid #555555;border-radius:16px;padding:16px;margin-top:20px">
-        <b style="color:#ffd400">Download a direct media link</b>
+        <p style="color:#c8c8c8;line-height:1.5">Your all-in-one media hub. Browse popular platforms, preview permitted media and manage your downloads in one place.</p>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px">
+          <a href="https://www.tiktok.com" style="display:block;text-decoration:none;background:#2b2b2b;border:1px solid #555;border-radius:13px;padding:15px;color:#fff"><b style="color:#ffd400">TikTok</b><div style="font-size:11px;color:#bbb;margin-top:5px">Open platform</div></a>
+          <a href="https://www.youtube.com" style="display:block;text-decoration:none;background:#2b2b2b;border:1px solid #555;border-radius:13px;padding:15px;color:#fff"><b style="color:#ffd400">YouTube</b><div style="font-size:11px;color:#bbb;margin-top:5px">Open platform</div></a>
+          <a href="https://www.instagram.com" style="display:block;text-decoration:none;background:#2b2b2b;border:1px solid #555;border-radius:13px;padding:15px;color:#fff"><b style="color:#ffd400">Instagram</b><div style="font-size:11px;color:#bbb;margin-top:5px">Open platform</div></a>
+          <a href="https://www.facebook.com" style="display:block;text-decoration:none;background:#2b2b2b;border:1px solid #555;border-radius:13px;padding:15px;color:#fff"><b style="color:#ffd400">Facebook</b><div style="font-size:11px;color:#bbb;margin-top:5px">Open platform</div></a>
+          <a href="https://x.com" style="display:block;text-decoration:none;background:#2b2b2b;border:1px solid #555;border-radius:13px;padding:15px;color:#fff"><b style="color:#ffd400">X</b><div style="font-size:11px;color:#bbb;margin-top:5px">Open platform</div></a>
+          <a href="https://commons.wikimedia.org" style="display:block;text-decoration:none;background:#2b2b2b;border:1px solid #555;border-radius:13px;padding:15px;color:#fff"><b style="color:#ffd400">Public media</b><div style="font-size:11px;color:#bbb;margin-top:5px">Open Commons</div></a>
+        </div>
+        <div style="background:#2b2b2b;border:1px solid #555555;border-radius:16px;padding:16px;margin-top:16px">
+        <b style="color:#ffd400">Download permitted media</b>
         <input id="url" placeholder="Paste MP4, MP3 or file URL" style="box-sizing:border-box;width:100%;padding:13px;margin-top:12px;border:0;border-radius:9px;background:#3a3a3a;color:white">
         <button onclick="let u=document.getElementById('url').value.trim();if(u)Zeeroz.download(u)" style="margin-top:10px;width:100%;padding:13px;border:0;border-radius:9px;background:#ffd400;color:#111111;font-weight:bold">DOWNLOAD FILE</button>
         <button onclick="let u=document.getElementById('url').value.trim();if(u)Zeeroz.play(u)" style="margin-top:8px;width:100%;padding:13px;border:1px solid #ffd400;border-radius:9px;background:#2b2b2b;color:#ffd400;font-weight:bold">PLAY / PREVIEW MEDIA</button>
@@ -407,7 +425,7 @@ class MainActivity : Activity() {
         <p><a style="color:white" href="https://archive.org">Internet Archive</a></p>
         <p><a style="color:white" href="https://www.google.com">Google Search</a></p>
         </div>
-        <p style="font-size:12px;color:#a8a8a8;margin-top:22px;line-height:1.5">Use direct MP4/MP3 or file links. YouTube watch links are not direct media files and are not downloaded by this app. Protected streams, DRM, paywalls and platform restrictions are not bypassed.</p>
+        <p style="font-size:12px;color:#a8a8a8;margin-top:22px;line-height:1.5">Platform links open for browsing. Download only media the platform or creator makes available through an authorized download option, or direct files you have permission to save. This app does not extract protected streams or bypass DRM, paywalls, login controls or platform restrictions.</p>
         </body></html>
     """.trimIndent()
 
