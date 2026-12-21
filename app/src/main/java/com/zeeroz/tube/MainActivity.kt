@@ -3,11 +3,14 @@ package com.zeeroz.tube
 import android.app.Activity
 import android.app.DownloadManager
 import android.content.Context
+import android.content.ContentValues
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
+import android.provider.MediaStore
+import android.provider.OpenableColumns
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.URLUtil
@@ -23,6 +26,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import java.io.File
 
 class MainActivity : Activity() {
     private lateinit var browser: WebView
@@ -55,10 +59,11 @@ class MainActivity : Activity() {
         if (intent == null) return
         val shared = when (intent.action) {
             Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)
+            Intent.ACTION_SEND_MULTIPLE -> intent.getStringArrayListExtra(Intent.EXTRA_TEXT)?.joinToString(" ")
             Intent.ACTION_VIEW -> intent.dataString
             else -> null
         }?.trim().orEmpty()
-        val url = Regex("""https?://[^\s<>"]+""", RegexOption.IGNORE_CASE)
+        val url = Regex("""https?://[^\\s<>"]+""", RegexOption.IGNORE_CASE)
             .find(shared)?.value?.trimEnd('.', ',', ')', ']', '!', '?')
         if (!url.isNullOrBlank()) {
             address.setText(url)
@@ -71,9 +76,58 @@ class MainActivity : Activity() {
                 navigate(url)
                 status.text = "Link received. Use an official download option when the source provides one."
             }
+            return
+        }
+        val sharedUri = intent.data ?: runCatching {
+            @Suppress("DEPRECATION")
+            intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+        }.getOrNull() ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
+        if (sharedUri != null && intent.action in setOf(Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE, Intent.ACTION_VIEW)) {
+            importSharedFile(sharedUri)
         }
     }
 
+    private fun importSharedFile(uri: Uri) {
+        try {
+            val resolver = contentResolver
+            var displayName = "shared_media_" + System.currentTimeMillis()
+            resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (index >= 0) displayName = cursor.getString(index) ?: displayName
+                }
+            }
+            displayName = displayName.replace(Regex("""[\\\\/:*?"<>|]"""), "_")
+            val mime = resolver.getType(uri) ?: "application/octet-stream"
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                val values = ContentValues().apply {
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
+                    put(MediaStore.MediaColumns.MIME_TYPE, mime)
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Zeeroz Tube")
+                    put(MediaStore.MediaColumns.IS_PENDING, 1)
+                }
+                val destination = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                    ?: throw IllegalStateException("Could not create a Downloads file")
+                resolver.openInputStream(uri)?.use { input ->
+                    resolver.openOutputStream(destination)?.use { output -> input.copyTo(output) }
+                        ?: throw IllegalStateException("Could not write the shared file")
+                } ?: throw IllegalStateException("Could not read the shared file")
+                values.clear()
+                values.put(MediaStore.MediaColumns.IS_PENDING, 0)
+                resolver.update(destination, values, null, null)
+            } else {
+                val folder = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir
+                val target = File(folder, displayName)
+                resolver.openInputStream(uri)?.use { input ->
+                    target.outputStream().use { output -> input.copyTo(output) }
+                } ?: throw IllegalStateException("Could not read the shared file")
+            }
+            status.text = "Shared file saved: " + displayName
+            Toast.makeText(this, "Saved to Downloads / Zeeroz Tube", Toast.LENGTH_LONG).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Could not save shared file: " + e.message, Toast.LENGTH_LONG).show()
+        }
+    }
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun buildLayout() {
