@@ -8,6 +8,8 @@ Branded Android browser and direct-media download manager. Package: `com.zeeroz.
 - Direct HTTP(S) URL download for media and files that the source site offers.
 - WebView download handling for website-provided file links.
 - Android DownloadManager queue and system completion notifications.
+- Android Share target for incoming text links and shared media files.
+- Shared local media files are copied into Downloads/Zeeroz Tube on Android 10+.
 - Download list with queued/running/completed/failed states.
 - Cancel/remove active or failed downloads; open completed files with an installed app.
 - Built-in HTML5 audio/video preview for direct media URLs.
@@ -20,7 +22,7 @@ Run `gradle assembleDebug`.
 APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Not included yet
-- Extracting media streams from video/social platforms.
+- Automatic extraction from social-platform pages (not supported; platform downloads must be explicitly authorized by the source).
 - Choosing adaptive stream quality/resolution.
 - Converting video to MP3.
 - Native advanced media player, background queue controls, and pause/resume for all sources.
