@@ -503,39 +503,83 @@ class MainActivity : Activity() {
 
     private fun homeHtml() = """
         <html><head><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <meta name="theme-color" content="#111111">
         <style>
-          *{box-sizing:border-box}html,body{margin:0;min-height:100%;width:100%;overflow-x:hidden}
-          body{background:#111111;color:#f4f7fb;font-family:Arial,sans-serif;padding:18px 14px 28px;overflow-y:auto}
-          h1{font-size:clamp(26px,7vw,34px);overflow-wrap:anywhere}p{line-height:1.55;overflow-wrap:anywhere}
-          a{max-width:100%;overflow-wrap:anywhere}input,button{font:inherit;max-width:100%}button{min-height:44px;cursor:pointer}
-          .platform-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
-          .platform-card{min-width:0;min-height:82px;display:block;text-decoration:none;background:#2b2b2b;border:1px solid #555;border-radius:13px;padding:14px;color:#fff;overflow-wrap:anywhere}
-          @media(max-width:340px){.platform-grid{grid-template-columns:1fr}}
+          *{box-sizing:border-box}
+          html,body{margin:0;min-height:100%;width:100%;overflow-x:hidden}
+          body{background:#111;color:#f7f7f7;font-family:Arial,sans-serif;padding:16px 14px 30px;overflow-y:auto}
+          .hero{background:linear-gradient(140deg,#292929,#171717);border:1px solid #484848;border-radius:20px;padding:20px 17px;position:relative;overflow:hidden}
+          .eyebrow{color:#ffd400;font-size:11px;font-weight:800;letter-spacing:2.5px}
+          h1{font-size:clamp(28px,8vw,38px);line-height:1.08;margin:10px 0 8px;overflow-wrap:anywhere}
+          p{line-height:1.55;overflow-wrap:anywhere}
+          .muted{color:#c6c6c6}
+          .pill{display:inline-block;background:#ffd400;color:#111;border-radius:30px;padding:6px 10px;font-size:10px;font-weight:800;letter-spacing:.5px;margin-top:8px}
+          .section-title{font-size:16px;margin:22px 2px 10px}
+          .platform-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+          .platform-card{min-width:0;min-height:82px;display:flex;flex-direction:column;justify-content:center;text-decoration:none;background:#292929;border:1px solid #4b4b4b;border-radius:14px;padding:13px;color:#fff;transition:border-color .15s}
+          .platform-card:active{border-color:#ffd400}
+          .platform-card b{color:#ffd400;font-size:14px}
+          .platform-card span{font-size:11px;color:#c5c5c5;margin-top:6px;line-height:1.35}
+          .panel{background:#292929;border:1px solid #484848;border-radius:17px;padding:15px;margin-top:15px}
+          input,button{font:inherit;max-width:100%}
+          input{width:100%;min-height:48px;padding:13px;margin-top:12px;border:1px solid #555;border-radius:10px;background:#191919;color:#fff;outline:none}
+          input:focus{border-color:#ffd400;box-shadow:0 0 0 2px #ffd40030}
+          button{min-height:46px;border-radius:10px;padding:12px 14px;font-weight:800;cursor:pointer}
+          .primary{width:100%;margin-top:10px;border:0;background:#ffd400;color:#111}
+          .secondary{width:100%;margin-top:8px;border:1px solid #ffd400;background:transparent;color:#ffd400}
+          .quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}
+          .quick a{display:block;text-align:center;padding:12px 8px;border-radius:10px;background:#1c1c1c;border:1px solid #444;color:#eee;text-decoration:none;font-size:12px;font-weight:700}
+          .steps{display:grid;gap:11px;margin-top:12px}
+          .step{display:flex;gap:10px;align-items:flex-start;color:#ddd;font-size:12px;line-height:1.45}
+          .num{flex:0 0 24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#ffd400;color:#111;font-weight:900}
+          .notice{font-size:11px;color:#bdbdbd;line-height:1.6;margin:16px 2px 0}
+          @media(max-width:340px){body{padding:12px 10px 24px}.platform-grid{grid-template-columns:1fr}.hero{padding:17px 14px}}
         </style></head><body>
-        <div style="color:#ffd400;font-size:12px;letter-spacing:3px;font-weight:bold">WELCOME TO</div>
-        <h1 style="font-size:32px;margin:8px 0">Zeeroz Tube</h1>
-        <p style="color:#c8c8c8;line-height:1.5">Your all-in-one media hub. Browse popular platforms, preview permitted media and manage your downloads in one place.</p>
+        <section class="hero">
+          <div class="eyebrow">WELCOME TO</div>
+          <h1>Zeeroz Tube<span style="color:#ffd400">.</span></h1>
+          <p class="muted" style="font-size:13px;margin:0">A simple media browser to preview permitted files, save downloads and keep everything organized.</p>
+          <span class="pill">BROWSE · PREVIEW · DOWNLOAD</span>
+        </section>
+
+        <h2 class="section-title">Explore platforms</h2>
         <div class="platform-grid">
-          <a href="https://www.tiktok.com" class="platform-card"><b style="color:#ffd400">TikTok</b><div style="font-size:11px;color:#bbb;margin-top:5px">Open platform</div></a>
-          <a href="https://www.youtube.com" style="display:block;text-decoration:none;background:#2b2b2b;border:1px solid #555;border-radius:13px;padding:15px;color:#fff"><b style="color:#ffd400">YouTube</b><div style="font-size:11px;color:#bbb;margin-top:5px">Open platform</div></a>
-          <a href="https://www.instagram.com" style="display:block;text-decoration:none;background:#2b2b2b;border:1px solid #555;border-radius:13px;padding:15px;color:#fff"><b style="color:#ffd400">Instagram</b><div style="font-size:11px;color:#bbb;margin-top:5px">Open platform</div></a>
-          <a href="https://www.facebook.com" style="display:block;text-decoration:none;background:#2b2b2b;border:1px solid #555;border-radius:13px;padding:15px;color:#fff"><b style="color:#ffd400">Facebook</b><div style="font-size:11px;color:#bbb;margin-top:5px">Open platform</div></a>
-          <a href="https://x.com" style="display:block;text-decoration:none;background:#2b2b2b;border:1px solid #555;border-radius:13px;padding:15px;color:#fff"><b style="color:#ffd400">X</b><div style="font-size:11px;color:#bbb;margin-top:5px">Open platform</div></a>
-          <a href="https://commons.wikimedia.org" style="display:block;text-decoration:none;background:#2b2b2b;border:1px solid #555;border-radius:13px;padding:15px;color:#fff"><b style="color:#ffd400">Public media</b><div style="font-size:11px;color:#bbb;margin-top:5px">Open Commons</div></a>
+          <a href="https://www.tiktok.com" class="platform-card"><b>TikTok</b><span>Browse videos and creator pages</span></a>
+          <a href="https://www.youtube.com" class="platform-card"><b>YouTube</b><span>Watch and use official options</span></a>
+          <a href="https://www.instagram.com" class="platform-card"><b>Instagram</b><span>Open posts and reels</span></a>
+          <a href="https://www.facebook.com" class="platform-card"><b>Facebook</b><span>Browse public content</span></a>
+          <a href="https://x.com" class="platform-card"><b>X</b><span>Open posts and media</span></a>
+          <a href="https://commons.wikimedia.org" class="platform-card"><b>Public media</b><span>Explore openly licensed files</span></a>
         </div>
-        <div style="background:#2b2b2b;border:1px solid #555555;border-radius:16px;padding:16px;margin-top:16px">
-        <b style="color:#ffd400">Download permitted media</b>
-        <input id="url" type="url" inputmode="url" autocomplete="url" placeholder="Paste a permitted MP4, MP3 or file URL" style="box-sizing:border-box;width:100%;padding:13px;margin-top:12px;border:0;border-radius:9px;background:#3a3a3a;color:white">
-        <button onclick="let u=document.getElementById('url').value.trim();if(u)Zeeroz.download(u)" style="margin-top:10px;width:100%;padding:13px;border:0;border-radius:9px;background:#ffd400;color:#111111;font-weight:bold">DOWNLOAD FILE</button>
-        <button onclick="let u=document.getElementById('url').value.trim();if(u)Zeeroz.play(u)" style="margin-top:8px;width:100%;padding:13px;border:1px solid #ffd400;border-radius:9px;background:#2b2b2b;color:#ffd400;font-weight:bold">PLAY / PREVIEW MEDIA</button>
-        </div>
-        <div style="margin-top:20px;background:#2b2b2b;border-radius:16px;padding:16px">
-        <b style="color:#ffd400">Explore public media</b>
-        <p><a style="color:white" href="https://commons.wikimedia.org">Wikimedia Commons</a></p>
-        <p><a style="color:white" href="https://archive.org">Internet Archive</a></p>
-        <p><a style="color:white" href="https://www.google.com">Google Search</a></p>
-        </div>
-        <p style="font-size:12px;color:#a8a8a8;margin-top:22px;line-height:1.5">Platform links open for browsing. Download only media the platform or creator makes available through an authorized download option, or direct files you have permission to save. This app does not extract protected streams or bypass DRM, paywalls, login controls or platform restrictions.</p>
+
+        <section class="panel">
+          <b style="color:#ffd400;font-size:15px">Download a permitted file</b>
+          <p class="muted" style="font-size:12px;margin:6px 0 0">Paste a direct MP4, MP3, PDF or other downloadable file URL.</p>
+          <input id="url" type="url" inputmode="url" autocomplete="url" placeholder="https://example.com/video.mp4" aria-label="Direct media file URL">
+          <button class="primary" onclick="startDownload()">↓ &nbsp; DOWNLOAD FILE</button>
+          <button class="secondary" onclick="previewFile()">▶ &nbsp; PLAY / PREVIEW</button>
+        </section>
+
+        <section class="panel">
+          <b style="color:#ffd400;font-size:14px">How it works</b>
+          <div class="steps">
+            <div class="step"><span class="num">1</span><span>Copy a direct file link or use Android's Share option from a supported app.</span></div>
+            <div class="step"><span class="num">2</span><span>Paste the link above, or choose DOWNLOAD when a website offers an authorized file.</span></div>
+            <div class="step"><span class="num">3</span><span>Open FILES below to find completed downloads and open them.</span></div>
+          </div>
+          <div class="quick">
+            <a href="https://commons.wikimedia.org">Wikimedia Commons ↗</a>
+            <a href="https://archive.org">Internet Archive ↗</a>
+          </div>
+        </section>
+        <p class="notice">Downloads depend on the source's permissions. Zeeroz Tube does not extract protected streams or bypass DRM, paywalls, login controls or platform restrictions. Only save content you own or are authorized to download.</p>
+        <script>
+          function getInput(){return document.getElementById('url').value.trim();}
+          function validUrl(value){try{const u=new URL(value);return u.protocol==='https:'||u.protocol==='http:';}catch(e){return false;}}
+          function startDownload(){const u=getInput();if(!u){alert('Paste a direct file URL first.');return;}if(!validUrl(u)){alert('Please enter a valid HTTP or HTTPS URL.');return;}Zeeroz.download(u);}
+          function previewFile(){const u=getInput();if(!u){alert('Paste a direct media URL first.');return;}if(!validUrl(u)){alert('Please enter a valid HTTP or HTTPS URL.');return;}Zeeroz.play(u);}
+          document.getElementById('url').addEventListener('keydown',function(e){if(e.key==='Enter')startDownload();});
+        </script>
         </body></html>
     """.trimIndent()
 
