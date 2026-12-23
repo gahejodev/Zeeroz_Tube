@@ -80,12 +80,25 @@ class MainActivity : Activity() {
             }
             return
         }
-        val sharedUri = intent.data ?: runCatching {
+        val sharedUris = mutableListOf<Uri>()
+        if (intent.action == Intent.ACTION_SEND_MULTIPLE) {
             @Suppress("DEPRECATION")
-            intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
-        }.getOrNull() ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
-        if (sharedUri != null && intent.action in setOf(Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE, Intent.ACTION_VIEW)) {
-            importSharedFile(sharedUri)
+            runCatching { intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM) }
+                .getOrNull()?.let { sharedUris.addAll(it) }
+        } else {
+            @Suppress("DEPRECATION")
+            runCatching { intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM) }
+                .getOrNull()?.let { sharedUris.add(it) }
+        }
+        intent.data?.let { sharedUris.add(it) }
+        intent.clipData?.let { clip ->
+            for (index in 0 until clip.itemCount) {
+                clip.getItemAt(index).uri?.let { sharedUris.add(it) }
+            }
+        }
+        val uniqueUris = sharedUris.distinct()
+        if (uniqueUris.isNotEmpty() && intent.action in setOf(Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE, Intent.ACTION_VIEW)) {
+            uniqueUris.forEach { importSharedFile(it) }
         }
     }
 
