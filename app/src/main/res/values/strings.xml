@@ -1,1 +1,3 @@
-<resources><string name="app_name">Zeeroz Tube</string></resources>
+<resources><string name="app_name">Zeeroz Tube</string>    <string name="download_channel_name">Media downloads</string>
+    <string name="download_channel_description">Progress for permitted offline media downloads</string>
+</resources>
