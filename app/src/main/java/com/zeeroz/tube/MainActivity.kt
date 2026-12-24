@@ -367,6 +367,7 @@ class MainActivity : Activity() {
         browser.loadUrl(url)
     }
 
+    @OptIn(androidx.media3.common.util.UnstableApi::class)
     private fun enqueueDownload(url: String, userAgent: String, disposition: String, mime: String) {
         try {
             val platform = platformName(url)
