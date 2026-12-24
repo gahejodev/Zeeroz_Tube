@@ -377,6 +377,16 @@ class MainActivity : Activity() {
             }
             val uri = Uri.parse(url)
             require(uri.scheme == "https" || uri.scheme == "http") { "Only HTTP/HTTPS links are supported" }
+            val streamPath = uri.path?.lowercase().orEmpty()
+            if (streamPath.endsWith(".m3u8") || streamPath.endsWith(".mpd")) {
+                val request = androidx.media3.exoplayer.offline.DownloadRequest.Builder(url, uri).build()
+                androidx.media3.exoplayer.offline.DownloadService.sendAddDownload(
+                    this, ZeerozDownloadService::class.java, request, true
+                )
+                status.text = "Adaptive stream download queued for offline playback."
+                Toast.makeText(this, "Stream queued. Keep Zeeroz Tube notifications enabled to track it.", Toast.LENGTH_LONG).show()
+                return
+            }
             var filename = URLUtil.guessFileName(url, disposition, mime).replace(Regex("""[\\/:*?"<>|]"""), "_")
             if (filename.isBlank() || filename == "downloadfile") filename = "zeeroz_download"
             val resolvedMime = mime.takeIf { it.isNotBlank() && it != "application/octet-stream" }
