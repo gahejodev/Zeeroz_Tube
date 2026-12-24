@@ -39,7 +39,7 @@ class ZeerozDownloadService : DownloadService(
     override fun getScheduler(): Scheduler? = null
 
     override fun getForegroundNotification(
-        downloads: MutableList<Download>,
+        downloads: List<Download>,
         notMetRequirements: Int
     ): Notification {
         val active = downloads.count { it.state == Download.STATE_DOWNLOADING }
